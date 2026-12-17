@@ -93,7 +93,7 @@ $('items').onclick=e=>{
  if(index!==undefined)edit(index)
  if(clear!==undefined&&confirm('Remove this evidence?')){delete review().records[clear];save()}
 }
-$('ai').onclick=()=>modal('Analyse a source',`<p>Requires server setup. Sends the selected topic and pasted text to OpenAI. Only submit material you can share. The URL is for citation only.</p>
+$('ai').onclick=()=>modal('Analyse a source',`<p>Requires server setup. Sends the selected topic and pasted text to Fireworks AI Nexus. Only submit material you can share. The URL is for citation only.</p>
 <label>Topic <select name="topic">${topics.map((t,i)=>`<option value="${i}">${t[1]} · ${t[2]}</option>`).join('')}</select></label>`+source({})+area('excerpt','Source text (up to 15,000 characters)')+field('access','Analysis access token','','password'),async data=>{
  const active=form.onsubmit
  $('msg').textContent='Checking the excerpt…'
