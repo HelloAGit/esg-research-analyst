@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:#193932;font:15px/1.55 system-ui}
+main,nav{width:min(1050px,92%);margin:auto}
+header{background:white;border-bottom:1px solid #dce4df}
+nav,.row,#filters,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding:17px 0;color:#556c66;font-size:14px}
+strong{font-size:22px;letter-spacing:-1px;color:#123e33}
+strong span,a{color:#13755b}
+#create,footer button{margin-left:auto}
+.row{justify-content:space-between}
+main{padding:30px 0}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:8px;background:white;border:1px solid #cddad3;padding:9px 14px;max-width:100%}
+button,select{cursor:pointer;font-weight:600;font-size:14px}
+button:hover{border-color:#107957;background:#ecf7ef}
+.primary,#create,.active,#ai{background:#14664e;color:white;border-color:transparent}
+#overview{background:#103f36;color:white;border-radius:18px;padding:32px;margin:22px 0 32px;display:grid;grid-template-columns:1.3fr 1fr;gap:35px;align-items:center}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font:normal clamp(32px,4vw,48px)/1.15 Georgia;margin:10px 0}
+h2{font-size:23px;letter-spacing:-.6px}
+small,b{font-size:12px;letter-spacing:1px;text-transform:uppercase}
+small{color:#b8efd4}
+.track{background:#376259;height:7px;border-radius:6px;margin:6px 0 14px;overflow:hidden}
+.track div{background:#b7ec95;height:100%}
+p,footer{color:#516760;margin:10px 0}
+#filters{margin:20px 0;gap:6px}
+article{background:white;border:1px solid #dde4df;border-radius:12px;padding:22px;margin-bottom:12px;break-inside:avoid;overflow-wrap:anywhere}
+article b{color:#16614e}
+h3{font-size:19px;margin:6px 0}
+em{font:600 13px system-ui;padding:5px 11px;background:#fff2d9;color:#805317;border-radius:20px}
+.good{background:#e1f5ea;color:#16614e}
+blockquote{margin:12px 0;border-left:3px solid #69ae91;padding-left:15px;white-space:pre-wrap}
+dialog{border:none;border-radius:14px;width:min(550px,95%);color:inherit;padding:25px}
+dialog::backdrop{background:#082a2288}
+label{display:block;margin:14px 0;font-weight:600}
+input,textarea{display:block;width:100%;margin-top:4px;font-weight:400}
+textarea{min-height:95px}
+#msg{color:#943715}
+@media(max-width:680px){#overview{grid-template-columns:1fr;padding:22px;gap:18px}nav{font-size:12px}#create{margin:0}article{padding:15px}}
+@media print{button,select,#filters,footer,dialog{display:none!important}#overview{color:black;background:white;padding:0}small{color:black}a[href]::after{content:" (" attr(href) ")"}main{width:100%}}
