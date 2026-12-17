@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canopy | ESG Research Analyst</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script></head>
+<body>
+<header><nav><strong><span>◩</span> Canopy</strong> ESG Research Analyst
+<button id="create">＋ New review</button></nav></header>
+<main>
+<div class="row"><select aria-label="Current review" id="reviews"></select>
+<button id="print">Print / Save PDF</button></div>
+<section id="overview"></section>
+<div class="row tools"><h2>Disclosure review</h2><button id="ai">✧ Analyse excerpt</button></div>
+<p>Selected topics from the <a href="https://eur-lex.europa.eu/eli/reg_del/2023/2772/oj/eng" target="_blank" rel="noopener">2023 ESRS text ↗</a>. Coverage counts recorded evidence, not compliance. Check current rules, applicability and materiality separately.</p>
+<div id="filters"></div>
+<div id="items"></div>
+<footer>Reviews stay in this browser on this device. Print before clearing site data. <button id="remove">Delete review</button></footer>
+</main>
+<dialog><form><div class="row"><h2 id="title"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+<div id="fields"></div>
+<p role="status" id="msg"></p><button class="primary" id="submit">Save</button></form></dialog>
+</body></html>
