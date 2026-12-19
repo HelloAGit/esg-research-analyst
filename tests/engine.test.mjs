@@ -6,7 +6,7 @@ import {reportMarkdown} from '../lib/export.mjs'
 import {research,analysis,recommendations,metadata} from './fixtures.mjs'
 const originalFetch=global.fetch
 const clone=x=>structuredClone(x)
-afterEach(()=>{global.fetch=originalFetch;delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;delete process.env.ANALYSIS_TOKEN})
+afterEach(()=>{global.fetch=originalFetch;delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;delete process.env.ANALYSIS_TOKEN;delete process.env.GOOGLE_GENERATIVE_AI_MODEL})
 function setup(){process.env.GOOGLE_GENERATIVE_AI_API_KEY='test-provider-key';process.env.ANALYSIS_TOKEN='test-access-token'}
 function request(body={},token='test-access-token'){return new Request('http://localhost/api/research',{method:'POST',headers:{authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function mockProvider(values){const calls=[];global.fetch=async(url,options)=>{calls.push({url,options});const value=values.shift();return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:typeof value==='string'?value:JSON.stringify(value)}]},...(typeof value==='string'?{groundingMetadata:metadata}:{})}]})}};return calls}
@@ -155,4 +155,24 @@ test('an expired stage deadline prevents even the first provider request',async(
  controller.abort(new DOMException('Stage deadline reached','TimeoutError'))
  await assert.rejects(gemini('Research TEST',{signal:controller.signal}),{name:'TimeoutError'})
  assert.equal(attempts,0)
+})
+
+test('uses the supported replacement model without deprecated sampling parameters',async()=>{
+ setup()
+ const calls=mockProvider(['Grounded test dossier',research])
+ const response=await handleStage(request({company:'TEST'}),'research')
+ assert.equal(response.status,200)
+ for(const call of calls){
+  assert.match(call.url,/models\/gemini-3\.5-flash-lite:generateContent$/)
+  const config=JSON.parse(call.options.body).generationConfig
+  for(const name of ['temperature','topP','topK'])assert.equal(config[name],undefined)
+ }
+ assert.deepEqual(JSON.parse(calls[0].options.body).tools,[{google_search:{}}])
+ assert.equal(JSON.parse(calls[1].options.body).generationConfig.responseMimeType,'application/json')
+})
+test('preserves an explicitly configured Google model',async()=>{
+ setup();process.env.GOOGLE_GENERATIVE_AI_MODEL='gemini-3.8-flash'
+ const calls=mockProvider(['Grounded dossier'])
+ await gemini('Research TEST')
+ assert.match(calls[0].url,/models\/gemini-3\.8-flash:generateContent$/)
 })
