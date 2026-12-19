@@ -1,6 +1,6 @@
 import {test,afterEach} from 'node:test'
 import assert from 'node:assert/strict'
-import {handleStage,groundedEvidence,safeSourceUrl} from '../lib/engine.mjs'
+import {handleStage,groundedEvidence,safeSourceUrl,gemini} from '../lib/engine.mjs'
 import {validateResearch,MISSING,scorePillars,validateRecommendations} from '../lib/schema.mjs'
 import {reportMarkdown} from '../lib/export.mjs'
 import {research,analysis,recommendations,metadata} from './fixtures.mjs'
@@ -105,4 +105,54 @@ test('client parses split NDJSON chunks and rejects truncated streams',async()=>
  const result=await readProgress(new Response(stream,{headers:{'content-type':'application/x-ndjson'}}),m=>messages.push(m))
  assert.deepEqual(messages,['Searching']);assert.equal(result.data.done,true)
  await assert.rejects(readProgress(new Response('{"type":"heartbeat"}\n',{headers:{'content-type':'application/x-ndjson'}}),()=>{}),/ended before completion/)
+})
+
+test('retries transient Google failure and preserves request options',async()=>{
+ setup()
+ for(const status of [500,502,503,504]) {
+  const calls=mockProvider(['Recovered grounded dossier'])
+  const successFetch=global.fetch
+  let attempts=0
+  global.fetch=async(...args)=>{attempts++;return attempts===1?{ok:false,status}:successFetch(...args)}
+  const result=await gemini('Research TEST',{search:true,signal:AbortSignal.timeout(10000)})
+  assert.equal(result.text,'Recovered grounded dossier')
+  assert.equal(attempts,2)
+  assert.deepEqual(JSON.parse(calls[0].options.body).tools,[{google_search:{}}])
+ }
+})
+test('caps provider retries and returns status without leaking upstream details',async t=>{
+ setup();let attempts=0,cancelled=0
+ const warnings=[]
+ t.mock.method(console,'warn',(...args)=>warnings.push(args))
+ global.fetch=async()=>{attempts++;return {ok:false,status:503,body:{cancel:async()=>{cancelled++}},json:async()=>({error:{message:'private provider details'}})}}
+ await assert.rejects(gemini('Research TEST'),error=>error.status===502&&/503/.test(error.message)&&!error.message.includes('private provider details'))
+ assert.equal(attempts,3)
+ assert.equal(cancelled,3)
+ assert.deepEqual(warnings.map(w=>w[1].attempt),[1,2,3])
+ for(const secret of ['test-provider-key','test-access-token','private provider details','Research TEST'])assert.ok(!JSON.stringify(warnings).includes(secret))
+})
+test('does not retry rejected credentials, billing, quota, or invalid models',async()=>{
+ setup()
+ for(const status of [400,401,402,403,404,429]) {
+  let attempts=0
+  global.fetch=async()=>{attempts++;return {ok:false,status}}
+  await assert.rejects(gemini('Research TEST'),error=>status===402?/billing/i.test(error.message):error.status===(status===429?429:502))
+  assert.equal(attempts,1)
+ }
+})
+test('aborting retry backoff prevents additional Google requests',async()=>{
+ setup();let attempts=0
+ const controller=new AbortController()
+ global.fetch=async()=>{attempts++;setTimeout(()=>controller.abort(),20);return {ok:false,status:503}}
+ await assert.rejects(gemini('Research TEST',{signal:controller.signal}),{name:'AbortError'})
+ assert.equal(attempts,1)
+})
+
+test('an expired stage deadline prevents even the first provider request',async()=>{
+ setup();let attempts=0
+ global.fetch=async()=>{attempts++;throw new Error('must not fetch')}
+ const controller=new AbortController()
+ controller.abort(new DOMException('Stage deadline reached','TimeoutError'))
+ await assert.rejects(gemini('Research TEST',{signal:controller.signal}),{name:'TimeoutError'})
+ assert.equal(attempts,0)
 })
