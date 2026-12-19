@@ -24,22 +24,25 @@ function save(){
  render()
 }
 function render(){
- const {company,period,records,demo}=review()
+ const {company,period,records,demo,live,researchedAt,summary,sources,gaps}=review()
  $('reviews').innerHTML=reviews.map((r,i)=>`<option value="${i}">${esc(r.company)} · ${esc(r.period)}</option>`).join('')
  $('reviews').value=current
- $('overview').innerHTML=`<div><small>${demo?'Fictional sample · ':''}${esc(period)}</small><h1>${esc(company)}</h1>
- ${Object.keys(records).length} of 6 topics have evidence</div><div>${groups.slice(1,4).map(group=>{
+ const badge=demo?'Fictional sample · ':live?`Live web research${researchedAt?' · '+new Date(researchedAt).toLocaleDateString():''} · `:''
+ const validSources=Array.isArray(sources)?sources.filter(s=>s&&safe(s.url)):[]
+ $('overview').innerHTML=`<div><small>${esc(badge)}${esc(period)}</small><h1>${esc(company)}</h1>
+ ${Object.keys(records).length} of 6 topics have evidence${summary?`<p class="summary">${esc(summary)}</p>`:''}</div><div>${groups.slice(1,4).map(group=>{
  const count=topics.filter(([g],i)=>g===group && records[i]).length
  return `<div class="row">${group}<span>${count} / 2</span></div><div class="track"><div style="width:${50*count}%"></div></div>`
- }).join('')}</div>`
+ }).join('')}</div>${validSources.length?`<div class="sources-strip"><strong>Grounded web sources (${validSources.length})</strong><div class="sources-list">${validSources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||s.url)} ↗</a>`).join('')}</div></div>`:''}`
  $('filters').innerHTML=groups.map(g=>`<button class="${filter===g?'active':''}">${g}</button>`).join('')
  $('items').innerHTML=topics.map(([group,code,title,action],i)=>{
  const r=records[i]
+ const gap=gaps&&gaps[i]
  if(filter!=='All' && filter!==group && !(filter==='Missing'&&!r))return ''
- return `<article><div class="row"><b>${group} · ${code}</b><em class="${r?'good':''}">${r?'Evidence recorded':'Missing evidence'}</em></div>
+ return `<article><div class="row"><b>${group} · ${code}</b><em class="${r?'good':''}">${r?(r.live?'Web evidence':'Evidence recorded'):'Missing evidence'}</em></div>
  <h3>${title}</h3>${r?`<blockquote>${esc(r.quote)}</blockquote>
- ${safe(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)} ↗</a>`:'Fictional sample excerpt'}
- <p>${esc(r.note)}</p>`:''}
+ ${safe(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)} ↗</a>`:r.source?`<span class="source-label">${esc(r.source)}</span>`:'Fictional sample excerpt'}
+ <p>${esc(r.note)}</p>`:gap?`<p class="gap-note"><b>Web research note</b> &nbsp; ${esc(gap)}</p>`:''}
  <p><b>Review checklist</b> &nbsp; ${action}</p>
  <button data-edit="${i}">${r?'Edit':'Add'} evidence</button>
  ${r?`<button data-clear="${i}">Remove</button>`:''}</article>`
@@ -53,6 +56,90 @@ $('remove').onclick=()=>{
  reviews.splice(current,1)
  if(!reviews.length)reviews.push(structuredClone(original))
  current=0;filter='All';save()
+}
+let researching=false
+function setResearchStatus(text,kind=''){
+ const el=$('research-status')
+ if(!el)return
+ el.textContent=text
+ el.className=kind
+}
+function setResearchBusy(busy){
+ researching=busy
+ for(const id of ['run-research','refresh-live','research-company','research-period']){
+  const el=$(id)
+  if(el)el.disabled=busy
+ }
+}
+async function runLiveResearch(company,period,replaceCurrent=false){
+ if(researching)return
+ const cleanCompany=String(company??'').trim()
+ const cleanPeriod=String(period??'').trim()
+ if(!cleanCompany||!cleanPeriod){
+  setResearchStatus('Enter both a company name and fiscal year to run live ESG research.','error')
+  return
+ }
+ setResearchBusy(true)
+ setResearchStatus(`Searching live web disclosures for ${cleanCompany} (${cleanPeriod})…`,'loading')
+ const stage1=setTimeout(()=>{if(researching)setResearchStatus(`Reviewing public sustainability reports and filings for ${cleanCompany}…`,'loading')},4500)
+ const stage2=setTimeout(()=>{if(researching)setResearchStatus('Extracting ESRS disclosure evidence and verifying citations…','loading')},10000)
+ try{
+  const res=await fetch('/api/research',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({company:cleanCompany,period:cleanPeriod})
+  })
+  const data=await res.json().catch(()=>({error:'Live research endpoint unavailable. Check server setup.'}))
+  if(!res.ok||data.error)throw Error(data.error||'Live web research failed.')
+  const nextReview={
+   company:data.company||cleanCompany,
+   period:data.period||cleanPeriod,
+   live:true,
+   researchedAt:data.researchedAt||new Date().toISOString(),
+   summary:data.summary||'',
+   sources:Array.isArray(data.sources)?data.sources:[],
+   gaps:data.gaps&&typeof data.gaps==='object'?data.gaps:{},
+   records:data.records&&typeof data.records==='object'?data.records:{}
+  }
+  if(replaceCurrent){
+   reviews[current]=nextReview
+  }else{
+   reviews.unshift(nextReview)
+   current=0
+  }
+  filter='All'
+  save()
+  const count=Object.keys(nextReview.records).length
+  const sourceCount=nextReview.sources.filter(s=>s&&safe(s.url)).length
+  setResearchStatus(`Live analysis complete for ${nextReview.company} (${nextReview.period}): ${count} of 6 topics matched${sourceCount?` across ${sourceCount} web source${sourceCount===1?'':'s'}`:''}.`,'ok')
+ }catch(error){
+  setResearchStatus(error.message||'Live web research failed.','error')
+ }finally{
+  clearTimeout(stage1)
+  clearTimeout(stage2)
+  setResearchBusy(false)
+ }
+}
+if($('run-research')){
+ $('run-research').onclick=()=>runLiveResearch($('research-company')?.value,$('research-period')?.value,false)
+}
+if($('refresh-live')){
+ $('refresh-live').onclick=()=>{
+  const cur=review()
+  if($('research-company'))$('research-company').value=cur.company
+  if($('research-period'))$('research-period').value=cur.period
+  runLiveResearch(cur.company,cur.period,true)
+ }
+}
+for(const id of ['research-company','research-period']){
+ if($(id)){
+  $(id).onkeydown=e=>{
+   if(e.key==='Enter'){
+    e.preventDefault()
+    runLiveResearch($('research-company')?.value,$('research-period')?.value,false)
+   }
+  }
+ }
 }
 const original=structuredClone(sample)
 const dialog=document.querySelector('dialog'),form=document.querySelector('form')
@@ -93,12 +180,12 @@ $('items').onclick=e=>{
  if(index!==undefined)edit(index)
  if(clear!==undefined&&confirm('Remove this evidence?')){delete review().records[clear];save()}
 }
-$('ai').onclick=()=>modal('Analyse a source',`<p>Requires server setup. Sends the selected topic and pasted text to OpenAI. Only submit material you can share. The URL is for citation only.</p>
+$('ai').onclick=()=>modal('Analyse a source',`<p>Requires server setup. Sends the selected topic and pasted text to Fireworks AI. Only submit material you can share. The URL is for citation only.</p>
 <label>Topic <select name="topic">${topics.map((t,i)=>`<option value="${i}">${t[1]} · ${t[2]}</option>`).join('')}</select></label>`+source({})+area('excerpt','Source text (up to 15,000 characters)')+field('access','Analysis access token','','password'),async data=>{
  const active=form.onsubmit
  $('msg').textContent='Checking the excerpt…'
  const res=await fetch('/api/analyse',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.access},body:JSON.stringify({topic:topics[data.topic].slice(1).join(' '),excerpt:data.excerpt})})
- const result=await res.json().catch(()=>({error:'AI endpoint unavailable. Check Vercel setup.'}))
+ const result=await res.json().catch(()=>({error:'AI endpoint unavailable. Check server setup.'}))
  if(result.error||!res.ok)throw Error(result.error||'Analysis failed.')
  if(dialog.open&&active===form.onsubmit)edit(data.topic,{source:data.source,url:data.url,quote:result.quote,note:'AI draft — '+result.note})
 },'Analyse and review')

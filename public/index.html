@@ -5,11 +5,22 @@
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script></head>
 <body>
-<header><nav><strong><span>◩</span> Canopy</strong> ESG reporting
+<header><nav><a class="brand" href="/"><strong><span>◩</span> Canopy</strong> ESG reporting</a>
+<div class="nav-links" aria-label="Primary navigation"><a href="/" class="nav-link current" aria-current="page">Reviews</a><a href="/compare.html" class="nav-link">Compare</a></div>
 <button id="create">＋ New review</button></nav></header>
 <main>
+<section id="live-research" aria-label="Live ESG web research">
+<div class="research-head"><b>Live web ESG analysis</b><span>Search public sustainability reports and filings for any company and fiscal year.</span></div>
+<div class="research-fields">
+<input id="research-company" type="text" placeholder="Company name (e.g. Microsoft, Unilever, Apple)" maxlength="120" aria-label="Company name">
+<input id="research-period" type="text" placeholder="Fiscal year (e.g. FY 2024)" value="FY 2024" maxlength="40" aria-label="Fiscal year">
+<button type="button" class="primary" id="run-research">✦ Generate live analysis</button>
+</div>
+<div id="research-status" role="status" aria-live="polite"></div>
+</section>
 <div class="row"><select aria-label="Current review" id="reviews"></select>
-<button id="print">Print / Save PDF</button></div>
+<div class="actions"><button type="button" id="refresh-live">↻ Refresh live search</button>
+<button id="print">Print / Save PDF</button></div></div>
 <section id="overview"></section>
 <div class="row tools"><h2>Disclosure review</h2><button id="ai">✧ Analyse excerpt</button></div>
 <p>Selected topics from the <a href="https://eur-lex.europa.eu/eli/reg_del/2023/2772/oj/eng" target="_blank" rel="noopener">2023 ESRS text ↗</a>. Coverage counts recorded evidence, not compliance. Check current rules, applicability and materiality separately.</p>

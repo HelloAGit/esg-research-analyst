@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare Companies | Canopy ESG reporting</title>
+<meta name="description" content="Compare ESG disclosures side by side across two companies for a selected fiscal year using fast parallel web research.">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/compare.js"></script></head>
+<body>
+<header><nav><a class="brand" href="/"><strong><span>◩</span> Canopy</strong> ESG reporting</a>
+<div class="nav-links" aria-label="Primary navigation"><a href="/" class="nav-link">Reviews</a><a href="/compare.html" class="nav-link current" aria-current="page">Compare</a></div>
+<button type="button" id="print-compare">Print / Save PDF</button></nav></header>
+<main>
+<section id="compare-setup" aria-label="Compare two companies">
+<div class="research-head">
+<b>Side-by-side ESG comparison</b>
+<span>Compare two companies across six ESRS topics for a chosen fiscal year. Both searches run in parallel for faster results.</span>
+</div>
+<div class="compare-inputs">
+<input id="company-a" type="text" placeholder="Company A (e.g. Microsoft)" maxlength="120" aria-label="Company A">
+<button type="button" id="swap-companies" class="icon-btn" title="Swap companies" aria-label="Swap companies">⇄</button>
+<input id="company-b" type="text" placeholder="Company B (e.g. Apple)" maxlength="120" aria-label="Company B">
+<input id="compare-period" type="text" placeholder="Fiscal year (e.g. FY 2024)" value="FY 2024" maxlength="40" aria-label="Fiscal year">
+<button type="button" class="primary" id="run-compare">✦ Compare companies</button>
+</div>
+<div class="compare-options-row">
+<label class="inline-check"><input type="checkbox" id="use-cache" checked> Reuse saved local reviews when company &amp; fiscal year match (instant)</label>
+<label class="inline-check"><input type="checkbox" id="fast-mode" checked> Fast mode (parallel low-latency extraction)</label>
+</div>
+<div id="saved-picks"></div>
+<div class="preset-block">
+<div class="preset-label"><b>Fast-lookup company pairs</b> <span>Major reporters with structured public sustainability disclosures for quickest turnaround</span></div>
+<div id="preset-pairs" class="preset-grid"></div>
+</div>
+<div id="compare-status" role="status" aria-live="polite"></div>
+</section>
+
+<section id="compare-results" hidden>
+<section id="compare-hero"></section>
+<section id="compare-insights"></section>
+<div class="row tools">
+<h2>Topic-by-topic disclosure comparison</h2>
+<div class="actions">
+<button type="button" id="save-a">Save Company A</button>
+<button type="button" id="save-b">Save Company B</button>
+<button type="button" id="rerun-fresh">↻ Refresh live</button>
+</div>
+</div>
+<p>Selected topics from the <a href="https://eur-lex.europa.eu/eli/reg_del/2023/2772/oj/eng" target="_blank" rel="noopener">2023 ESRS text ↗</a>. Coverage reflects retrieved public disclosures, not compliance or ESG ratings.</p>
+<div id="compare-filters"></div>
+<div id="compare-matrix"></div>
+<section id="compare-sources"></section>
+</section>
+
+<footer>Comparisons can be saved to your browser Reviews list. Verify figures against primary filings before relying on them.</footer>
+</main>
+</body></html>

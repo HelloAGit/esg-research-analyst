@@ -1,0 +1,8 @@
+{
+  "name": "Canopy | ESG reporting",
+  "description": "ESG disclosure review tool for recording primary-source evidence across selected ESRS topics, with optional AI excerpt analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
